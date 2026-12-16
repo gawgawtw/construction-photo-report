@@ -8,6 +8,38 @@
 </head>
 <body>
   <div class="app-shell">
+    <!-- Mobile Top Bar & Tab Switcher (visible only on <= 960px, hidden in print) -->
+    <div class="mobile-bar no-print" id="mobileBar">
+      <div class="mobile-bar-top">
+        <div class="mobile-brand">
+          <div class="brand-icon brand-icon-sm" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="3" width="18" height="18" rx="2"/>
+              <path d="M3 9h18"/>
+              <path d="M12 9v12"/>
+              <path d="M3 15h18"/>
+            </svg>
+          </div>
+          <div class="mobile-brand-text">
+            <span class="mobile-title">工程相片排版</span>
+            <span class="mobile-stats" id="mobileStatsPill">1 頁・0 張照片</span>
+          </div>
+        </div>
+        <div class="mobile-quick-actions">
+          <button type="button" class="btn btn-xs btn-secondary" id="btnMobileUpload">+ 選照片</button>
+          <button type="button" class="btn btn-xs btn-primary" id="btnMobilePrint">列印 / PDF</button>
+        </div>
+      </div>
+      <nav class="mobile-tabs" role="tablist" aria-label="行動版檢視切換">
+        <button type="button" class="mobile-tab-btn active" role="tab" aria-selected="true" data-mobile-tab="preview">
+          A4 預覽與編輯
+        </button>
+        <button type="button" class="mobile-tab-btn" role="tab" aria-selected="false" data-mobile-tab="settings">
+          設定・範本・匯入
+        </button>
+      </nav>
+    </div>
+
     <!-- Left Control Panel (hidden when printing) -->
     <aside class="sidebar no-print" aria-label="設定與照片管理工具列">
       <header class="sidebar-header">

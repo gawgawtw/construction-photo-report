@@ -151,6 +151,10 @@
   // =========================================================
   const els = {
     statsPill: document.getElementById('statsPill'),
+    mobileStatsPill: document.getElementById('mobileStatsPill'),
+    btnMobileUpload: document.getElementById('btnMobileUpload'),
+    btnMobilePrint: document.getElementById('btnMobilePrint'),
+    mobileTabBtns: document.querySelectorAll('.mobile-tab-btn'),
     saveStatusPill: document.getElementById('saveStatusPill'),
     globalDropzone: document.getElementById('globalDropzone'),
     globalFileInput: document.getElementById('globalFileInput'),
@@ -1115,6 +1119,9 @@
 
     renderAll();
     scheduleDraftSave();
+    if (isMobileViewport()) {
+      setMobileTab('preview');
+    }
     const okMsg = `已成功匯入 ${decodedPhotos.length} 張照片並自動排版`;
     showToast(failedCount > 0 ? `${okMsg}（${failedCount} 張無法讀取）` : okMsg);
   }
@@ -1462,7 +1469,11 @@
         if (s.photo) photoCount++;
       }
     }
-    els.statsPill.textContent = `${state.pages.length} 頁・${photoCount} 張照片`;
+    const text = `${state.pages.length} 頁・${photoCount} 張照片`;
+    els.statsPill.textContent = text;
+    if (els.mobileStatsPill) {
+      els.mobileStatsPill.textContent = text;
+    }
   }
 
   function renderAll() {
@@ -1859,21 +1870,53 @@
   }
 
   // =========================================================
-  // Zoom Controls
+  // Zoom & Mobile Tab Controls
   // =========================================================
 
+  function isMobileViewport() {
+    return window.innerWidth <= 960;
+  }
+
+  function setActiveZoomButton(zoomVal) {
+    const strVal = String(zoomVal);
+    els.zoomBtns.forEach((b) => {
+      b.classList.toggle('active', b.dataset.zoom === strVal);
+    });
+  }
+
+  function setMobileTab(tab) {
+    const target = tab === 'settings' ? 'settings' : 'preview';
+    document.body.classList.toggle('mobile-tab-preview', target === 'preview');
+    document.body.classList.toggle('mobile-tab-settings', target === 'settings');
+    els.mobileTabBtns.forEach((btn) => {
+      const active = btn.dataset.mobileTab === target;
+      btn.classList.toggle('active', active);
+      btn.setAttribute('aria-selected', active ? 'true' : 'false');
+    });
+    if (target === 'preview' && state.zoomFit) {
+      requestAnimationFrame(() => applyZoom('fit'));
+    }
+  }
+
   function applyZoom(value) {
+    const mobile = isMobileViewport();
     if (value === 'fit') {
       state.zoomFit = true;
-      const availableW = Math.max(360, els.previewScroll.clientWidth - 64);
+      const measuredW = els.previewScroll ? els.previewScroll.clientWidth : 0;
+      const baseW = measuredW > 0 ? measuredW : window.innerWidth;
+      const sidePad = mobile ? 20 : 64;
+      const availableW = Math.max(260, baseW - sidePad);
       const a4Px = (210 * 96) / 25.4;
-      const computed = Math.min(1.15, Math.max(0.45, availableW / a4Px));
+      const minZoom = mobile ? 0.32 : 0.45;
+      const computed = Math.min(1.15, Math.max(minZoom, availableW / a4Px));
       state.zoom = Number(computed.toFixed(3));
     } else {
       state.zoomFit = false;
       state.zoom = Number(value);
     }
+    const ctrlInvScale = Math.min(1.45, Math.max(1, Number((1 / Math.max(0.32, state.zoom)).toFixed(3))));
     document.documentElement.style.setProperty('--preview-zoom', String(state.zoom));
+    document.documentElement.style.setProperty('--ctrl-inv-scale', String(ctrlInvScale));
   }
 
   // =========================================================
@@ -2219,7 +2262,7 @@
     els.btnUndo.addEventListener('click', undo);
     els.btnRedo.addEventListener('click', redo);
 
-    els.btnPrint.addEventListener('click', () => {
+    function triggerPrint() {
       const origTitle = document.title;
       const client = (state.settings.clientName || '').trim();
       const sub = (state.settings.docSubtitle || '相片附件').trim();
@@ -2228,21 +2271,42 @@
       setTimeout(() => {
         document.title = origTitle;
       }, 500);
+    }
+
+    els.btnPrint.addEventListener('click', triggerPrint);
+    if (els.btnMobilePrint) {
+      els.btnMobilePrint.addEventListener('click', triggerPrint);
+    }
+    if (els.btnMobileUpload) {
+      els.btnMobileUpload.addEventListener('click', () => {
+        els.globalFileInput.value = '';
+        els.globalFileInput.click();
+      });
+    }
+    els.mobileTabBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        setMobileTab(btn.dataset.mobileTab);
+      });
     });
 
     // Zoom buttons
     els.zoomBtns.forEach((btn) => {
       btn.addEventListener('click', () => {
-        els.zoomBtns.forEach((b) => b.classList.remove('active'));
-        btn.classList.add('active');
+        setActiveZoomButton(btn.dataset.zoom);
         applyZoom(btn.dataset.zoom);
       });
     });
 
+    let lastWasMobile = isMobileViewport();
     window.addEventListener('resize', () => {
-      if (state.zoomFit) {
+      const nowMobile = isMobileViewport();
+      if (nowMobile && !lastWasMobile) {
+        setActiveZoomButton('fit');
+        applyZoom('fit');
+      } else if (state.zoomFit) {
         applyZoom('fit');
       }
+      lastWasMobile = nowMobile;
     });
   }
 
@@ -2256,7 +2320,14 @@
     renderPresetsSelect();
     state.pages = [createPage(state.settings.defaultProjectName)];
     bindEvents();
-    applyZoom(0.82);
+    setMobileTab('preview');
+    if (isMobileViewport()) {
+      setActiveZoomButton('fit');
+      applyZoom('fit');
+    } else {
+      setActiveZoomButton('0.82');
+      applyZoom(0.82);
+    }
     updateHistoryButtons();
     renderAll();
 

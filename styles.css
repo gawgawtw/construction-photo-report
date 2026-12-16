@@ -44,6 +44,7 @@ html, body {
   font-family: var(--font-ui);
   color: var(--text-main);
   background: var(--bg-app);
+  -webkit-text-size-adjust: 100%;
 }
 
 /* =========================================================
@@ -53,7 +54,13 @@ html, body {
 .app-shell {
   display: flex;
   height: 100vh;
+  height: 100dvh;
   overflow: hidden;
+}
+
+/* Mobile-only Top Navigation Bar (hidden on desktop) */
+.mobile-bar {
+  display: none;
 }
 
 /* Left Sidebar */
@@ -1231,6 +1238,307 @@ html, body {
 }
 
 /* =========================================================
+   RESPONSIVE MOBILE & TABLET LAYOUT (<= 960px)
+   ========================================================= */
+
+@media (hover: none) {
+  .photo-controls {
+    opacity: 0.94;
+    pointer-events: auto;
+  }
+}
+
+@media (max-width: 960px) {
+  .app-shell {
+    flex-direction: column;
+    height: 100vh;
+    height: 100dvh;
+    overflow: hidden;
+  }
+
+  /* Mobile Sticky Top Bar & 2-Tab Switcher */
+  .mobile-bar {
+    display: flex;
+    flex-direction: column;
+    background: #ffffff;
+    border-bottom: 1px solid var(--border-ui);
+    flex-shrink: 0;
+    z-index: 30;
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.05);
+  }
+
+  .mobile-bar-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 8px 12px 6px;
+  }
+
+  .mobile-brand {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+  }
+
+  .brand-icon-sm {
+    width: 30px;
+    height: 30px;
+    border-radius: 7px;
+  }
+
+  .brand-icon-sm svg {
+    width: 17px;
+    height: 17px;
+  }
+
+  .mobile-brand-text {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+
+  .mobile-title {
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--text-main);
+    line-height: 1.2;
+    white-space: nowrap;
+  }
+
+  .mobile-stats {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--primary);
+    white-space: nowrap;
+  }
+
+  .mobile-quick-actions {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-shrink: 0;
+  }
+
+  .mobile-quick-actions .btn-primary {
+    padding: 5px 10px;
+    font-size: 12px;
+    box-shadow: none;
+  }
+
+  .mobile-quick-actions .btn-secondary {
+    padding: 5px 9px;
+    font-size: 12px;
+  }
+
+  .mobile-tabs {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+    padding: 4px 12px 8px;
+    background: #ffffff;
+  }
+
+  .mobile-tab-btn {
+    border: 1px solid var(--border-ui);
+    background: #f8fafc;
+    color: #475569;
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    padding: 7px 10px;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: background-color 0.15s, color 0.15s, border-color 0.15s;
+  }
+
+  .mobile-tab-btn.active {
+    background: var(--primary-soft);
+    color: var(--primary);
+    border-color: #bfdbfe;
+  }
+
+  /* Tab Visibility Control */
+  body.mobile-tab-preview .sidebar {
+    display: none;
+  }
+
+  body.mobile-tab-preview .workspace {
+    display: flex;
+    flex: 1;
+    min-height: 0;
+  }
+
+  body.mobile-tab-settings .sidebar {
+    display: flex;
+    flex: 1;
+    min-height: 0;
+    width: 100%;
+    min-width: 0;
+    border-right: none;
+    box-shadow: none;
+  }
+
+  body.mobile-tab-settings .workspace {
+    display: none;
+  }
+
+  /* Compact Sidebar Header on Mobile (avoid duplicate brand) */
+  .sidebar-header {
+    padding: 8px 12px;
+    gap: 0;
+  }
+
+  .sidebar-header .app-brand {
+    display: none;
+  }
+
+  .sidebar-scroll {
+    padding: 10px 12px calc(28px + env(safe-area-inset-bottom, 0px));
+    -webkit-overflow-scrolling: touch;
+  }
+
+  /* Prevent iOS Safari auto-zoom when focusing inputs */
+  .field input[type="text"],
+  .field input[type="number"],
+  .field select,
+  .preset-row select,
+  .page-project-input {
+    font-size: 16px;
+  }
+
+  /* Workspace Topbar on Mobile */
+  .topbar {
+    min-height: 0;
+    padding: 7px 10px;
+    gap: 6px;
+  }
+
+  .topbar-right {
+    display: none; /* Handled by sticky mobile-bar Print button */
+  }
+
+  .topbar-left {
+    flex: 1;
+    gap: 5px;
+  }
+
+  .topbar-left .btn {
+    padding: 6px 8px;
+    font-size: 12px;
+  }
+
+  .topbar-divider {
+    display: none;
+  }
+
+  .topbar-center {
+    width: 100%;
+    justify-content: center;
+  }
+
+  .zoom-group {
+    width: 100%;
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+  }
+
+  .zoom-btn {
+    padding: 5px 4px;
+    font-size: 11.5px;
+    text-align: center;
+  }
+
+  /* Preview Stage & Page Toolbar on Mobile */
+  .preview-scroll {
+    padding: 12px 10px calc(36px + env(safe-area-inset-bottom, 0px));
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .pages-stage {
+    gap: 18px;
+    width: 100%;
+  }
+
+  .page-block {
+    width: 100%;
+  }
+
+  .page-toolbar {
+    width: 100% !important;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 7px;
+    padding: 8px 10px;
+  }
+
+  .page-toolbar-left {
+    width: 100%;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .page-project-input {
+    min-width: 120px;
+    max-width: none;
+    flex: 1;
+    padding: 5px 8px;
+  }
+
+  .page-toolbar-right {
+    width: 100%;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .page-toolbar-right .btn-xs {
+    padding: 5px 9px;
+    font-size: 12px;
+  }
+
+  /* Keep photo touch controls visible and finger-friendly even when A4 is scaled down */
+  .photo-controls {
+    opacity: 0.94;
+    pointer-events: auto;
+    bottom: 8px;
+    transform: translateX(-50%) scale(var(--ctrl-inv-scale, 1));
+    transform-origin: bottom center;
+  }
+
+  /* Toast centered at bottom on mobile */
+  .toast {
+    left: 12px;
+    right: 12px;
+    bottom: calc(14px + env(safe-area-inset-bottom, 0px));
+    text-align: center;
+  }
+}
+
+@media (max-width: 420px) {
+  .form-grid-3 {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .form-grid-3 > .field:last-child {
+    grid-column: 1 / -1;
+  }
+
+  .project-actions {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .project-actions > button:last-child {
+    grid-column: 1 / -1;
+  }
+
+  .size-row {
+    grid-template-columns: 58px 1fr 62px;
+  }
+}
+
+/* =========================================================
    PRINT / SAVE AS PDF RULES (100% CLEAN A4 OUTPUT)
    ========================================================= */
 
@@ -1248,6 +1556,7 @@ html, body {
   }
 
   .no-print,
+  .mobile-bar,
   .sidebar,
   .topbar,
   .page-toolbar,
