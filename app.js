@@ -2263,6 +2263,9 @@
     els.btnRedo.addEventListener('click', redo);
 
     function triggerPrint() {
+      if (document.activeElement && typeof document.activeElement.blur === 'function') {
+        document.activeElement.blur();
+      }
       const origTitle = document.title;
       const client = (state.settings.clientName || '').trim();
       const sub = (state.settings.docSubtitle || '相片附件').trim();

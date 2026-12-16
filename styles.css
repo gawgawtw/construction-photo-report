@@ -838,10 +838,10 @@ html, body {
   word-break: break-word;
 }
 
-/* Title style presets (color & shadow only; font-family follows --doc-title-font) */
+/* Title style presets (crisp vector color without blurry print shadow) */
 .sheet-frame.style-blue-kai .company-title {
   color: #1652c2;
-  text-shadow: 1.4px 1.6px 2px rgba(22, 82, 194, 0.28);
+  text-shadow: none;
 }
 
 .sheet-frame.style-navy-sans .company-title {
@@ -1601,6 +1601,20 @@ html, body {
     margin: 0 !important;
     width: 210mm !important;
     height: 297mm !important;
+    outline: none !important;
+  }
+
+  .company-title {
+    text-shadow: none !important;
+    background: transparent !important;
+  }
+
+  .meta-value,
+  .cell-label-text,
+  .cell-content-wrap,
+  .cell-content-text,
+  .cell-caption-text {
+    background: transparent !important;
     outline: none !important;
   }
 
