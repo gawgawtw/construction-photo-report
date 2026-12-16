@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>工程相片附件自動排版列印工具</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Left Control Panel (hidden when printing) -->
+    <aside class="sidebar no-print" aria-label="設定與照片管理工具列">
+      <header class="sidebar-header">
+        <div class="app-brand">
+          <div class="brand-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="3" width="18" height="18" rx="2"/>
+              <path d="M3 9h18"/>
+              <path d="M12 9v12"/>
+              <path d="M3 15h18"/>
+            </svg>
+          </div>
+          <div>
+            <h1>工程相片附件排版</h1>
+            <p class="subtitle">A4 多版型排版・自動暫存・列印 PDF</p>
+          </div>
+        </div>
+        <div class="header-pills">
+          <div class="stats-pill" id="statsPill">1 頁・0 張照片</div>
+          <div class="save-status-pill" id="saveStatusPill" title="排版與照片會自動暫存在瀏覽器本機">本機暫存就緒</div>
+        </div>
+      </header>
+
+      <div class="sidebar-scroll">
+        <!-- Section 1: Batch Photo Upload -->
+        <section class="panel-card">
+          <h2 class="panel-title">
+            <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+            批次匯入照片
+          </h2>
+
+          <div class="dropzone" id="globalDropzone" role="button" tabindex="0" aria-label="拖曳多張照片到此處或點擊選擇">
+            <input type="file" id="globalFileInput" accept="image/*" multiple hidden>
+            <div class="dropzone-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                <rect x="3" y="3" width="18" height="18" rx="2"/>
+                <circle cx="8.5" cy="8.5" r="1.5"/>
+                <polyline points="21 15 16 10 5 21"/>
+              </svg>
+            </div>
+            <p class="dropzone-main">拖曳多張照片至此，或點擊選取</p>
+            <p class="dropzone-sub" id="dropzoneSub">自動依序填入格子並自動分頁（每頁 6 張）</p>
+          </div>
+
+          <div class="form-grid-2 mt-12">
+            <label class="field">
+              <span>自動旋轉模式</span>
+              <select id="autoOrientMode">
+                <option value="exif">EXIF 自動轉正</option>
+                <option value="landscape">自動轉橫（填滿格子）</option>
+                <option value="portrait">自動轉直式</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>圖片符合格子</span>
+              <select id="fitMode">
+                <option value="contain">完整顯示不裁切</option>
+                <option value="cover">滿版填滿格子</option>
+              </select>
+            </label>
+          </div>
+
+          <div class="quick-actions mt-10">
+            <button type="button" class="btn btn-soft" id="btnAutoLandscapeAll" title="將所有直式照片旋轉 90° 變橫式以更貼合格子比例">
+              <svg class="icon-xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></svg>
+              全部自動轉橫
+            </button>
+            <button type="button" class="btn btn-soft" id="btnRotateAllRight" title="將所有照片順時針旋轉 90°">
+              ↻ 全部右轉 90°
+            </button>
+            <button type="button" class="btn btn-soft" id="btnSortByName" title="依原始檔名自然順序重新排列全部照片">
+              依檔名排序
+            </button>
+            <button type="button" class="btn btn-soft" id="btnSortByTime" title="依 EXIF 拍攝時間（或檔案時間）由舊到新排序">
+              依拍攝時間排序
+            </button>
+            <button type="button" class="btn btn-soft" id="btnResetRotations" title="將所有照片角度復原為 0°">
+              復原全部角度
+            </button>
+            <button type="button" class="btn btn-danger-soft" id="btnClearPhotos" title="清空所有照片">
+              清空照片
+            </button>
+          </div>
+        </section>
+
+        <!-- Section 2: Document Header Info & Presets -->
+        <section class="panel-card">
+          <h2 class="panel-title">
+            <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+            文件抬頭與基本資料
+          </h2>
+
+          <!-- Company / Client Preset Manager -->
+          <div class="preset-box">
+            <div class="field-header-row">
+              <span class="typo-box-title">公司／業主範本</span>
+              <button type="button" class="btn-link" id="btnSavePreset">+ 儲存目前為範本</button>
+            </div>
+            <div class="preset-row mt-8">
+              <select id="presetSelect" aria-label="已儲存的範本清單">
+                <option value="">尚無已儲存範本</option>
+              </select>
+              <button type="button" class="btn btn-xs btn-soft" id="btnApplyPreset" title="套用所選範本">套用</button>
+              <button type="button" class="btn btn-xs btn-danger-soft" id="btnDeletePreset" title="刪除所選範本">刪除</button>
+            </div>
+          </div>
+
+          <label class="field mt-10">
+            <span>公司抬頭</span>
+            <input type="text" id="companyName" value="範例工程有限公司" placeholder="輸入公司或單位名稱">
+          </label>
+
+          <div class="logo-row mt-10">
+            <div class="logo-preview-box" id="logoPreviewBox"></div>
+            <div class="logo-controls">
+              <span class="field-label-inline">抬頭 Logo</span>
+              <div class="btn-row">
+                <button type="button" class="btn btn-xs btn-soft" id="btnUploadLogo">上傳圖片</button>
+                <button type="button" class="btn btn-xs btn-soft" id="btnDefaultLogo">預設</button>
+                <button type="button" class="btn btn-xs btn-soft" id="btnToggleLogo">隱藏</button>
+              </div>
+              <input type="file" id="logoFileInput" accept="image/*" hidden>
+            </div>
+          </div>
+
+          <div class="form-grid-2 mt-10">
+            <label class="field">
+              <span>抬頭樣式</span>
+              <select id="titleStyle">
+                <option value="blue-kai">經典藍（立體陰影）</option>
+                <option value="navy-sans">深藍（簡潔）</option>
+                <option value="black-kai">正式黑色</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>文件副標題</span>
+              <input type="text" id="docSubtitle" value="相片附件" placeholder="例如：相片附件">
+            </label>
+          </div>
+
+          <!-- Header Typography Controls (Font Family & Font Sizes) -->
+          <div class="typo-box mt-10">
+            <div class="field-header-row">
+              <span class="typo-box-title">上面文字字型與大小</span>
+              <button type="button" class="btn-link" id="btnResetTypo">恢復預設</button>
+            </div>
+
+            <div class="form-grid-2 mt-8">
+              <label class="field">
+                <span>抬頭字型</span>
+                <select id="titleFont">
+                  <option value="kai">標楷體</option>
+                  <option value="sans">黑體 / 正黑體</option>
+                  <option value="serif">細明體 / 宋體</option>
+                  <option value="round">圓體</option>
+                  <option value="fangsong">仿宋體</option>
+                </select>
+              </label>
+              <label class="field">
+                <span>副標題與資料字型</span>
+                <select id="metaFont">
+                  <option value="kai">標楷體</option>
+                  <option value="sans">黑體 / 正黑體</option>
+                  <option value="serif">細明體 / 宋體</option>
+                  <option value="round">圓體</option>
+                  <option value="fangsong">仿宋體</option>
+                </select>
+              </label>
+            </div>
+
+            <div class="size-sliders mt-8">
+              <div class="size-row">
+                <span class="size-label">抬頭大小</span>
+                <input type="range" id="titleSizeRange" min="16" max="42" step="1" value="27">
+                <div class="size-num-wrap">
+                  <input type="number" id="titleSizeNum" min="12" max="48" step="1" value="27">
+                  <span>pt</span>
+                </div>
+              </div>
+              <div class="size-row">
+                <span class="size-label">副標題大小</span>
+                <input type="range" id="subtitleSizeRange" min="11" max="28" step="1" value="18">
+                <div class="size-num-wrap">
+                  <input type="number" id="subtitleSizeNum" min="9" max="36" step="1" value="18">
+                  <span>pt</span>
+                </div>
+              </div>
+              <div class="size-row">
+                <span class="size-label">業主／工程</span>
+                <input type="range" id="metaSizeRange" min="9" max="22" step="0.5" value="13">
+                <div class="size-num-wrap">
+                  <input type="number" id="metaSizeNum" min="8" max="28" step="0.5" value="13">
+                  <span>pt</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <label class="field mt-10">
+            <span>業主名稱</span>
+            <input type="text" id="clientName" value="範例業主名稱" placeholder="輸入業主名稱">
+          </label>
+
+          <div class="field mt-10">
+            <div class="field-header-row">
+              <span>預設工程名稱</span>
+              <button type="button" class="btn-link" id="btnApplyProjectAll">套用至全部頁面</button>
+            </div>
+            <input type="text" id="defaultProjectName" value="【空調設備安裝工程】" placeholder="例如：【空調設備安裝工程】">
+            <p class="field-hint">提示：每一頁上方皆可個別修改該頁的工程名稱。</p>
+          </div>
+        </section>
+
+        <!-- Section 3: Numbering, Layout & Caption Options -->
+        <section class="panel-card">
+          <h2 class="panel-title">
+            <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
+            編號、版型與說明設定
+          </h2>
+
+          <label class="field">
+            <span>每頁格數版型</span>
+            <select id="slotsPerPage">
+              <option value="6">每頁 6 張（2×3 六宮格）</option>
+              <option value="4">每頁 4 張（2×2 四宮格）</option>
+              <option value="2">每頁 2 張（1×2 雙大圖）</option>
+            </select>
+          </label>
+
+          <div class="form-grid-3 mt-10">
+            <label class="field">
+              <span>編號前綴</span>
+              <input type="text" id="numberPrefix" value="編號:" placeholder="編號:">
+            </label>
+            <label class="field">
+              <span>起始編號</span>
+              <input type="number" id="startNumber" value="1" min="0" max="9999">
+            </label>
+            <label class="field">
+              <span>補零位數</span>
+              <select id="zeroPad">
+                <option value="2">2 位 (01)</option>
+                <option value="3">3 位 (001)</option>
+                <option value="1">不補零 (1)</option>
+              </select>
+            </label>
+          </div>
+
+          <div class="checkbox-stack mt-10">
+            <label class="checkbox-row">
+              <input type="checkbox" id="showEmptyLabel" checked>
+              <span>空白格仍顯示前綴（如「編號:」）</span>
+            </label>
+            <label class="checkbox-row">
+              <input type="checkbox" id="continuousNumbering" checked>
+              <span>跨頁連續編號（僅針對有照片的格子）</span>
+            </label>
+            <label class="checkbox-row">
+              <input type="checkbox" id="showCaptionBar">
+              <span>顯示照片下方「施工說明／日期」列</span>
+            </label>
+            <div class="checkbox-inline-action">
+              <label class="checkbox-row">
+                <input type="checkbox" id="autoFillDate" checked>
+                <span>匯入時自動帶入拍攝日期</span>
+              </label>
+              <button type="button" class="btn-link" id="btnFillAllDates" title="將目前所有照片的拍攝日期填入空白說明列">一鍵補填日期</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- Section 4: Local Draft & Project File Backup -->
+        <section class="panel-card">
+          <h2 class="panel-title">
+            <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+            草稿暫存與專案檔
+          </h2>
+          <div class="project-actions">
+            <button type="button" class="btn btn-soft" id="btnExportProject" title="將目前所有照片、排版與設定匯出為 .json 專案檔">
+              匯出專案檔
+            </button>
+            <button type="button" class="btn btn-soft" id="btnImportProject" title="從 .json 專案檔還原照片與排版">
+              匯入專案檔
+            </button>
+            <button type="button" class="btn btn-danger-soft" id="btnClearDraft" title="清除瀏覽器本機暫存草稿並重設頁面">
+              清除草稿
+            </button>
+          </div>
+          <p class="field-hint mt-8">所有照片與排版會自動暫存於瀏覽器本機（IndexedDB），重新整理也不遺失；跨電腦作業可使用專案檔備份移轉。</p>
+        </section>
+
+        <!-- Helpful tips -->
+        <section class="panel-card tips-card">
+          <h2 class="panel-title">操作小技巧</h2>
+          <ul>
+            <li><strong>復原 / 重做</strong>：支援 <code>Ctrl+Z</code> / <code>Cmd+Z</code> 快速復原刪除、排序、旋轉與換位操作。</li>
+            <li><strong>手動旋轉</strong>：滑鼠移至照片上方，點擊 ↺ / ↻ 即可旋轉並自動調整大小符合格子。</li>
+            <li><strong>調整順序</strong>：直接拖曳照片到其他格子（支援跨頁）即可交換或移動位置。</li>
+            <li><strong>自訂編號與說明</strong>：點擊左上角「編號:01」或下方說明列即可直接編輯。</li>
+            <li><strong>匯出 PDF</strong>：點擊右上角「列印 / 另存 PDF」，目的地選擇「另存為 PDF」、邊界設為「無」並勾選「背景圖形」。</li>
+          </ul>
+        </section>
+      </div>
+    </aside>
+
+    <!-- Right Main Preview Workspace -->
+    <main class="workspace">
+      <div class="topbar no-print">
+        <div class="topbar-left">
+          <button type="button" class="btn btn-secondary" id="btnAddPage">
+            <svg class="icon-xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+            新增分頁
+          </button>
+          <button type="button" class="btn btn-soft" id="btnCompactPhotos" title="移除中間空白格，讓所有照片緊密排列">
+            緊密重排
+          </button>
+          <span class="topbar-divider" aria-hidden="true"></span>
+          <button type="button" class="btn btn-soft btn-icon-text" id="btnUndo" disabled title="復原上一步（Ctrl/Cmd + Z）">
+            ↶ 復原
+          </button>
+          <button type="button" class="btn btn-soft btn-icon-text" id="btnRedo" disabled title="重做（Ctrl/Cmd + Shift + Z）">
+            ↷ 重做
+          </button>
+        </div>
+
+        <div class="topbar-center">
+          <div class="zoom-group" role="group" aria-label="預覽縮放">
+            <button type="button" class="zoom-btn" data-zoom="0.65">65%</button>
+            <button type="button" class="zoom-btn active" data-zoom="0.82">82%</button>
+            <button type="button" class="zoom-btn" data-zoom="1">100%</button>
+            <button type="button" class="zoom-btn" data-zoom="fit">符合寬度</button>
+          </div>
+        </div>
+
+        <div class="topbar-right">
+          <button type="button" class="btn btn-primary" id="btnPrint">
+            <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+            列印 / 另存 PDF
+          </button>
+        </div>
+      </div>
+
+      <!-- Pages Container -->
+      <div class="preview-scroll" id="previewScroll">
+        <div class="pages-stage" id="pagesStage">
+          <!-- A4 pages are rendered here dynamically -->
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- Hidden file inputs for single-slot replace, per-page upload & project import -->
+  <input type="file" id="slotFileInput" accept="image/*" hidden>
+  <input type="file" id="pageFileInput" accept="image/*" multiple hidden>
+  <input type="file" id="projectFileInput" accept=".json,application/json" hidden>
+
+  <!-- Toast notification -->
+  <div class="toast no-print" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="js/storage.js"></script>
+  <script src="js/image-utils.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
