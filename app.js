@@ -132,6 +132,7 @@
     return {
       photo: null, // { id, name, takenAt, dateStr, baseW, baseH, effW, effH, rotation, fitModeOverride, renderedUrl }
       customLabel: null,
+      note: '', // Photo content field right after 編號
       caption: '',
     };
   }
@@ -544,6 +545,7 @@
               }
             : null,
           customLabel: s.customLabel,
+          note: s.note || '',
           caption: s.caption || '',
         })),
       })),
@@ -586,12 +588,14 @@
           slots.push({
             photo: ref,
             customLabel: rawSlot.customLabel !== undefined ? rawSlot.customLabel : null,
+            note: rawSlot.note || '',
             caption: rawSlot.caption || '',
           });
         } else {
           slots.push({
             photo: null,
             customLabel: rawSlot && rawSlot.customLabel !== undefined ? rawSlot.customLabel : null,
+            note: (rawSlot && rawSlot.note) || '',
             caption: (rawSlot && rawSlot.caption) || '',
           });
         }
@@ -781,12 +785,14 @@
             slots.push({
               photo: ref,
               customLabel: rawSlot.customLabel !== undefined ? rawSlot.customLabel : null,
+              note: rawSlot.note || '',
               caption: rawSlot.caption || '',
             });
           } else {
             slots.push({
               photo: null,
               customLabel: rawSlot && rawSlot.customLabel !== undefined ? rawSlot.customLabel : null,
+              note: (rawSlot && rawSlot.note) || '',
               caption: (rawSlot && rawSlot.caption) || '',
             });
           }
@@ -953,12 +959,14 @@
             slots.push({
               photo: ref,
               customLabel: rawSlot.customLabel !== undefined ? rawSlot.customLabel : null,
+              note: rawSlot.note || '',
               caption: rawSlot.caption || '',
             });
           } else {
             slots.push({
               photo: null,
               customLabel: rawSlot && rawSlot.customLabel !== undefined ? rawSlot.customLabel : null,
+              note: (rawSlot && rawSlot.note) || '',
               caption: (rawSlot && rawSlot.caption) || '',
             });
           }
@@ -1136,6 +1144,7 @@
           np.slots[idx] = {
             photo: item.photo,
             customLabel: item.customLabel,
+            note: item.note || '',
             caption: item.caption || '',
           };
         });
@@ -1180,6 +1189,7 @@
     if (!slot || !slot.photo) return;
     pushHistory();
     slot.photo = null;
+    slot.note = '';
     slot.caption = '';
     renderAll();
     scheduleDraftSave();
@@ -1196,10 +1206,13 @@
     const dstSlot = dstPage.slots[dst.slotIdx];
 
     const tempPhoto = dstSlot.photo;
+    const tempNote = dstSlot.note;
     const tempCaption = dstSlot.caption;
     dstSlot.photo = srcSlot.photo;
+    dstSlot.note = srcSlot.note;
     dstSlot.caption = srcSlot.caption;
     srcSlot.photo = tempPhoto;
+    srcSlot.note = tempNote;
     srcSlot.caption = tempCaption;
 
     renderAll();
@@ -1212,7 +1225,7 @@
     for (const page of state.pages) {
       for (const slot of page.slots) {
         if (slot.photo) {
-          allItems.push({ photo: slot.photo, caption: slot.caption || '' });
+          allItems.push({ photo: slot.photo, note: slot.note || '', caption: slot.caption || '' });
         }
       }
     }
@@ -1235,6 +1248,7 @@
       const pIdx = Math.floor(idx / slotsPerPage);
       const sIdx = idx % slotsPerPage;
       newPages[pIdx].slots[sIdx].photo = item.photo;
+      newPages[pIdx].slots[sIdx].note = item.note;
       newPages[pIdx].slots[sIdx].caption = item.caption;
     });
 
@@ -1251,6 +1265,7 @@
         if (slot.photo) {
           allItems.push({
             photo: slot.photo,
+            note: slot.note || '',
             caption: slot.caption || '',
             customLabel: slot.customLabel,
           });
@@ -1286,6 +1301,7 @@
       const pIdx = Math.floor(idx / slotsPerPage);
       const sIdx = idx % slotsPerPage;
       newPages[pIdx].slots[sIdx].photo = item.photo;
+      newPages[pIdx].slots[sIdx].note = item.note;
       newPages[pIdx].slots[sIdx].caption = item.caption;
       newPages[pIdx].slots[sIdx].customLabel = item.customLabel;
     });
@@ -1516,6 +1532,7 @@
             page.slots.forEach((sl) => {
               sl.photo = null;
               sl.customLabel = null;
+              sl.note = '';
               sl.caption = '';
             });
             renderAll();
@@ -1642,13 +1659,50 @@
 
         labelBar.appendChild(labelSpan);
 
+        // Editable Photo Content Field right after 編號
+        const contentWrap = document.createElement('div');
+        contentWrap.className = 'cell-content-wrap';
+
+        const contentSpan = document.createElement('span');
+        contentSpan.className = 'cell-content-text';
+        contentSpan.contentEditable = 'true';
+        contentSpan.spellcheck = false;
+        contentSpan.dataset.placeholder = '填入照片內容...';
+        contentSpan.title = '點擊可直接填入此張照片內容說明';
+        contentSpan.textContent = slot.note || '';
+
+        contentWrap.addEventListener('click', (e) => {
+          if (e.target === contentWrap) {
+            contentSpan.focus();
+          }
+        });
+        contentSpan.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter') {
+            e.preventDefault();
+            contentSpan.blur();
+          }
+        });
+        contentSpan.addEventListener('blur', () => {
+          const val = contentSpan.textContent.trim();
+          if (val !== (slot.note || '')) {
+            pushHistory();
+            slot.note = val;
+            contentSpan.textContent = val;
+            scheduleDraftSave();
+          }
+        });
+
+        contentWrap.appendChild(contentSpan);
+
         if (photo) {
           const orientText = photo.effW >= photo.effH ? '橫' : '直';
           const angleBadge = document.createElement('span');
           angleBadge.className = 'cell-angle-tag no-print';
           angleBadge.textContent = photo.rotation ? `${orientText}・${photo.rotation}°` : orientText;
-          labelBar.appendChild(angleBadge);
+          contentWrap.appendChild(angleBadge);
         }
+
+        labelBar.appendChild(contentWrap);
 
         // Photo Area
         const photoArea = document.createElement('div');
